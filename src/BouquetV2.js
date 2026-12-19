@@ -286,12 +286,16 @@ function buildLeaves(cloud, rand, sp, roseDirs, lilyDirs) {
   const count = Math.floor((TAU * 2 * 1.56 * 1.56) / Math.pow(1.1 * sp, 2));
   for (let idx = 0; idx < count; idx++) {
     const h = 1 - (2 * (idx + 0.5)) / count;
-    if (h <= -0.37) continue;
     const ring = Math.sqrt(1 - h * h), turn = GOLDEN * idx;
+    const az = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const lowerEdge = -0.58 + 0.11 * Math.sin(az * 3.0 + 0.7) + 0.055 * Math.sin(az * 7.0 - 1.2);
+    if (h <= lowerEdge) continue;
+    const edgeFade = smooth(lowerEdge, lowerEdge + 0.2, h);
+    if (hash2(idx, 181) > edgeFade) continue;
     const d = [ring * Math.sin(turn), h, ring * Math.cos(turn)];
     if (roseDirs.some((r) => dot(d, r) > Math.cos(0.2))) continue;
-    const polar = Math.acos(h), az = Math.atan2(d[0], d[2]);
-    const tone = 0.28 + 0.22 * Math.sin(9 * az + 14 * polar) * Math.sin(17 * polar - 4 * az);
+    const polar = Math.acos(h), leafAz = Math.atan2(d[0], d[2]);
+    const tone = 0.28 + 0.22 * Math.sin(9 * leafAz + 14 * polar) * Math.sin(17 * polar - 4 * leafAz);
     cloud.add(add(DOME, mul(d, 1.56)), d, shade(mixc(LEAF_DARK, LEAF_LIGHT, tone), 0.8), 1.1);
   }
   for (let k = 0; k < LEAF_COUNT; k++) {

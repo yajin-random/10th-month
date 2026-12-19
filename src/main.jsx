@@ -12,6 +12,7 @@ function App() {
   const message = useRef(null);
   const sceneRef = useRef(null);
   const music = useRef(null);
+  const trail = useRef(null);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(.55);
   useEffect(() => {
@@ -30,6 +31,32 @@ function App() {
       sceneRef.current = null;
       scene.dispose();
     };
+  }, []);
+  useEffect(() => {
+    const root = trail.current;
+    if (!root) return undefined;
+    const dots = [...root.children].map(() => ({ x: -100, y: -100 }));
+    const cursor = { x: -100, y: -100 };
+    let active = false;
+    let raf;
+    const move = event => { cursor.x = event.clientX; cursor.y = event.clientY; active = true; };
+    const leave = () => { active = false; };
+    const animate = () => {
+      let lead = cursor;
+      dots.forEach((dot, index) => {
+        dot.x += (lead.x - dot.x) * (.32 - index * .018);
+        dot.y += (lead.y - dot.y) * (.32 - index * .018);
+        const element = root.children[index];
+        element.style.transform = `translate3d(${dot.x}px, ${dot.y}px, 0)`;
+        element.style.opacity = active ? String((1 - index / dots.length) * .72) : '0';
+        lead = dot;
+      });
+      raf = requestAnimationFrame(animate);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerleave', leave);
+    raf = requestAnimationFrame(animate);
+    return () => { removeEventListener('pointermove', move); removeEventListener('pointerleave', leave); cancelAnimationFrame(raf); };
   }, []);
   const closeMessage = () => { sceneRef.current?.closeMessage(); message.current?.classList.remove('visible'); };
   const toggleMusic = () => {
@@ -51,6 +78,7 @@ function App() {
   };
   return <main>
     <div ref={host} className="stage" />
+    <div ref={trail} className="cursor-trail" aria-hidden="true">{Array.from({ length: 9 }, (_, index) => <span key={index} />)}</div>
     <audio ref={music} src="/bg_music.mp3" loop preload="auto" />
     <div ref={intro} className="intro"><div className="orb" /><p>Arranging something special for you...</p><span>click to begin</span></div>
     <div className="hint">Drag to explore <i>·</i> Double-click for a surprise</div>

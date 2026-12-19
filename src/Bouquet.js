@@ -162,10 +162,15 @@ function buildLeaves(spacing, seed, axes) {
     side = vnorm(vadd(side, vmul(vcross(axis, side), (rng() - 0.5))));
     const back = vcross(side, axis);
     const len = 1.1 + 0.55 * rng(), width = 0.18 + 0.09 * rng(), jit = (rng() - 0.5) * 0.2;
+    const base = [axis[0] * (0.28 + 0.10 * rng()), 0.28 + 0.12 * rng(), axis[2] * (0.28 + 0.10 * rng())];
     const fn = (s, v) => {
       const w = width * Math.pow(Math.max(Math.sin(Math.PI * Math.pow(s, 0.8)), 0), 0.8);
-      return vadd(vadd(vadd(DOME, vmul(axis, 1.40 + len * s)), vmul(side, w * v)), vmul(back, -0.35 * s * s + 0.06 * Math.abs(v)));
+      return vadd(vadd(vadd(base, vmul(axis, 0.16 + len * s)), vmul(side, w * v)), vmul(back, -0.35 * s * s + 0.06 * Math.abs(v)));
     };
+    for (const { p, n, t } of tube([base, vadd(base, vmul(axis, 0.20))], () => 0.035, spacing, rng)) {
+      const j = 0.82 + 0.28 * rng();
+      S.add(ROLE.STEM, p, n, [PALETTE.stem[0] * j, PALETTE.stem[1] * j, PALETTE.stem[2] * j], spacing * 1.1, 0.34 + 0.16 * t, rng());
+    }
     sheet(S, rng, {
       ns: Math.max(8, Math.ceil(len / spacing)), nv: Math.max(4, Math.ceil((2 * width) / spacing)), fn, role: ROLE.LEAF, size: spacing * 1.4,
       color: (s, v) => {
@@ -212,6 +217,15 @@ const ACCENTS = [
   { polar: 54, az: 112, scale: 0.42, color: [0.93, 0.28, 0.43], light: [1.0, 0.66, 0.57] },
   { polar: 58, az: 232, scale: 0.44, color: [0.95, 0.48, 0.25], light: [1.0, 0.82, 0.52] },
   { polar: 72, az: 350, scale: 0.42, color: [0.78, 0.25, 0.57], light: [1.0, 0.62, 0.78] },
+  // Edge accents widen the bouquet without making the crown too tall.
+  { polar: 52, az: 2, scale: 0.46, color: [0.92, 0.28, 0.42], light: [1.0, 0.68, 0.60] },
+  { polar: 57, az: 42, scale: 0.40, color: [0.96, 0.48, 0.25], light: [1.0, 0.82, 0.50] },
+  { polar: 61, az: 78, scale: 0.43, color: [0.67, 0.24, 0.62], light: [0.94, 0.64, 0.88] },
+  { polar: 55, az: 145, scale: 0.45, color: [0.88, 0.24, 0.42], light: [1.0, 0.64, 0.62] },
+  { polar: 58, az: 180, scale: 0.41, color: [0.95, 0.43, 0.26], light: [1.0, 0.80, 0.50] },
+  { polar: 62, az: 218, scale: 0.44, color: [0.66, 0.25, 0.64], light: [0.94, 0.66, 0.90] },
+  { polar: 54, az: 285, scale: 0.42, color: [0.92, 0.27, 0.48], light: [1.0, 0.68, 0.74] },
+  { polar: 58, az: 320, scale: 0.45, color: [0.96, 0.50, 0.24], light: [1.0, 0.84, 0.48] },
 ];
 
 function buildTulipAccents(spacing, seed) {

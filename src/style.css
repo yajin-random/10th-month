@@ -6,3 +6,12 @@
 .message-card{position:relative}
 .message-close{position:absolute;top:12px;right:14px;width:30px;height:30px;border:1px solid rgba(244,154,177,.28);border-radius:50%;background:rgba(2,2,2,.72);color:#eab2be;font:24px/25px system-ui,sans-serif;cursor:pointer;transition:background .2s ease,color .2s ease}
 .message-close:hover{background:rgba(244,154,177,.18);color:#fff}
+.camera-controls,.music-controls{position:fixed;z-index:5;display:flex;align-items:center;gap:7px;font:10px system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+.camera-controls{left:50%;bottom:66px;transform:translateX(-50%)}
+.music-controls{right:22px;bottom:20px;padding:8px 11px;border:1px solid rgba(244,154,177,.22);border-radius:999px;background:rgba(2,2,2,.9);box-shadow:0 8px 28px rgba(0,0,0,.45);color:#d29aa8}
+.camera-controls button,.music-controls button{border:1px solid rgba(244,154,177,.22);border-radius:999px;background:rgba(2,2,2,.9);padding:8px 12px;color:#d29aa8;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease}
+.camera-controls button:hover,.music-controls button:hover{border-color:rgba(244,154,177,.55);background:rgba(244,154,177,.14);color:#fff}
+.music-controls label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.music-controls input{width:82px;accent-color:#ef8da5;cursor:pointer}
+.personal-message{margin-top:13px!important;font-size:clamp(.85rem,1.5vw,1.05rem)!important;color:#a96a79!important;opacity:.75}
+@media(max-width:800px){.camera-controls{bottom:58px}.camera-controls button{padding:7px 8px;font-size:8px}.music-controls{right:12px;bottom:12px}.music-controls label{display:none}}

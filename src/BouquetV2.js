@@ -142,13 +142,16 @@ const hash2 = (i, j) => { let h = Math.imul(i + 1, 374761393) ^ Math.imul(j + 7,
 class Cloud {
   constructor() {
     this.p = []; this.n = []; this.c = []; this.s = []; this.d = [];
+    this.stage = 0;
   }
+  setStage(stage) { this.stage = stage; }
   add(pos, nrm, col, size = 1) {
     this.p.push(pos[0], pos[1], pos[2]);
     this.n.push(nrm[0], nrm[1], nrm[2]);
     this.c.push(col[0] / 255, col[1] / 255, col[2] / 255);
     this.s.push(size);
-    this.d.push(clamp((pos[1] + 5.4) / 7.9, 0, 1)); // build-up order: bottom first
+    const local = clamp((pos[1] + 5.4) / 7.9, 0, 1);
+    this.d.push(clamp(this.stage + local * 0.12, 0, 1));
   }
   sheet(grid, colors, size, keep) {
     const N = sheetNormals(grid);
@@ -502,14 +505,17 @@ export function buildBouquet({ spacing, tier = 'medium', seed = 4 } = {}) {
   const { lilies, roses } = arrange(rand);
   const cloud = new Cloud();
 
-  buildPaper(cloud, spacing);
-  buildRibbon(cloud, spacing * 0.9);
-  buildLeaves(cloud, rand, spacing, roses, lilies);
+  // Reveal order is independent of draw order, so the bouquet's appearance
+  // stays identical while the animation builds inward flowers outward.
+  cloud.setStage(0.80); buildPaper(cloud, spacing);
+  cloud.setStage(0.64); buildRibbon(cloud, spacing * 0.9);
+  cloud.setStage(0.45); buildLeaves(cloud, rand, spacing, roses, lilies);
+  cloud.setStage(0.25);
   for (const axis of roses) {
     const cream = rand() < ROSE_CREAM_RATIO;
     buildRose(cloud, axis, cream ? ROSE_CREAM : ROSE_PINK, cream ? ROSE_CREAM_DARK : ROSE_PINK_DARK, rand.range(0, TAU), spacing * 1.1, lilies);
   }
-  buildLilies(cloud, rand, lilies, spacing);
+  cloud.setStage(0.04); buildLilies(cloud, rand, lilies, spacing);
 
   const count = cloud.s.length;
   const seeds = new Float32Array(count * 3);
@@ -527,4 +533,3 @@ export function buildBouquet({ spacing, tier = 'medium', seed = 4 } = {}) {
     seed: seeds,
   };
 }
-

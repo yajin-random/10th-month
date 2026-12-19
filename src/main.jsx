@@ -17,9 +17,9 @@ function App() {
   }, []);
   return <main>
     <div ref={host} className="stage" />
-    <div ref={intro} className="intro"><div className="orb" /><p>Something special is waiting for you...</p><span>click to begin</span></div>
+    <div ref={intro} className="intro"><div className="orb" /><p>Here is a small gift that will last forever, but I’ll give you the real thing soon. For now, it’s virtual.</p><span>click to begin</span></div>
     <div className="hint">Drag to explore <i>·</i> Double-click for a surprise</div>
-    <div ref={message} className="message"><h1>Happy 10th Month</h1><div>♡</div><p>{MESSAGE}</p></div>
+    <div ref={message} className="message"><div className="message-card"><h1>Happy 10th Month</h1><div>♡</div><p>{MESSAGE}</p></div></div>
   </main>;
 }
 

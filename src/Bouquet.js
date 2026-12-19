@@ -202,6 +202,16 @@ const ACCENTS = [
   { polar: 73, az: 92, scale: 0.62, color: [0.65, 0.27, 0.66], light: [0.92, 0.63, 0.84] },
   { polar: 68, az: 166, scale: 0.60, color: [0.88, 0.31, 0.54], light: [1.0, 0.70, 0.66] },
   { polar: 76, az: 250, scale: 0.56, color: [0.95, 0.55, 0.27], light: [1.0, 0.82, 0.54] },
+  { polar: 58, az: 18, scale: 0.48, color: [0.72, 0.22, 0.42], light: [1.0, 0.58, 0.68] },
+  { polar: 64, az: 58, scale: 0.44, color: [0.90, 0.30, 0.34], light: [1.0, 0.70, 0.48] },
+  { polar: 78, az: 132, scale: 0.46, color: [0.55, 0.23, 0.66], light: [0.88, 0.58, 0.90] },
+  { polar: 60, az: 190, scale: 0.50, color: [0.95, 0.33, 0.48], light: [1.0, 0.72, 0.70] },
+  { polar: 78, az: 214, scale: 0.43, color: [0.82, 0.25, 0.55], light: [1.0, 0.60, 0.78] },
+  { polar: 63, az: 276, scale: 0.47, color: [0.96, 0.42, 0.24], light: [1.0, 0.80, 0.45] },
+  { polar: 75, az: 304, scale: 0.45, color: [0.68, 0.24, 0.62], light: [0.94, 0.66, 0.88] },
+  { polar: 54, az: 112, scale: 0.42, color: [0.93, 0.28, 0.43], light: [1.0, 0.66, 0.57] },
+  { polar: 58, az: 232, scale: 0.44, color: [0.95, 0.48, 0.25], light: [1.0, 0.82, 0.52] },
+  { polar: 72, az: 350, scale: 0.42, color: [0.78, 0.25, 0.57], light: [1.0, 0.62, 0.78] },
 ];
 
 function buildTulipAccents(spacing, seed) {
@@ -209,6 +219,7 @@ function buildTulipAccents(spacing, seed) {
   for (let i = 0; i < ACCENTS.length; i++) {
     const a = ACCENTS[i], axis = dir((a.polar * Math.PI) / 180, (a.az * Math.PI) / 180);
     const center = vadd(DOME, vmul(axis, 1.48));
+    center[1] = Math.max(center[1], 0.62);
     const ref = Math.abs(axis[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0];
     const side = vnorm(vcross(ref, axis)), other = vcross(axis, side), scale = a.scale;
     for (let petal = 0; petal < 6; petal++) {
@@ -257,8 +268,6 @@ function buildStems(spacing, seed, stemSpecs) {
       NECK,
     ], 48);
     for (const { p, n, t } of tube(full, () => 0.031, spacing, rng)) {
-      // Keep the lower stalks visible as they pass over the front of the wrap.
-      p[2] += 0.48 * (1 - smooth(-4.15, -1.55, p[1]));
       const j = 0.78 + 0.4 * rng();
       S.add(ROLE.STEM, p, n, [PALETTE.stem[0] * j, PALETTE.stem[1] * j, PALETTE.stem[2] * j], spacing * 1.25, 0.12 + 0.25 * t, rng());
     }
@@ -321,6 +330,8 @@ export function buildBouquet({ tier = 'medium', seed = 3 } = {}) {
       points: Math.round(cfg.lily * (l.bloom < 0.6 ? 0.7 : 1)), seed: 11 + i * 13, stem: false, bloom: 0,
     });
     const origin = vadd(DOME, vmul(axes[i], R));
+    // Keep every flower head above the paper rim; only the stem enters the wrap.
+    origin[1] = Math.max(origin[1], 0.62);
     return {
       flower, scale: l.scale, maxBloom: l.bloom,
       matrix: frameMatrix(axes[i], rng() * TAU, l.scale, origin),
@@ -329,7 +340,11 @@ export function buildBouquet({ tier = 'medium', seed = 3 } = {}) {
   });
 
   const accent = buildTulipAccents(Math.max(0.018, 0.028 * (7600 / cfg.lily)), seed + 7);
-  const stemSpecs = axes.map((axis) => ({ axis, origin: vadd(DOME, vmul(axis, R)) })).concat(accent.stems);
+  const stemSpecs = axes.map((axis) => {
+    const origin = vadd(DOME, vmul(axis, R));
+    origin[1] = Math.max(origin[1], 0.62);
+    return { axis, origin };
+  }).concat(accent.stems);
 
   const N = cfg.stat;
   const parts = [

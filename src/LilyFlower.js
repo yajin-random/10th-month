@@ -71,6 +71,9 @@ function makeRng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Shared geometry helpers used by Bouquet.js.
+export { makeRng, gaussFrom, bezier, tube, clamp, lerp, smooth, mixTo, vsub, vadd, vmul, vlen, vnorm, vcross };
 const gaussFrom = (rng) => () => Math.sqrt(-2 * Math.log(rng() + 1e-9)) * Math.cos(TAU * rng());
 
 function interp(vals, s) {

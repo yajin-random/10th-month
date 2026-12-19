@@ -34,17 +34,17 @@ const WRAP_CLEARANCE = 0.60;                   // small but visible clearance ab
 
 // polar/azimuth in degrees; bloom = final bloom stage
 const LAYOUT = [
-  { polar: 0, az: 0, scale: 1.0, bloom: 1.0, clearance: 0.88 },
-  { polar: 50, az: 20, scale: 0.97, bloom: 1.0, clearance: 0.74 },
-  { polar: 54, az: 110, scale: 1.0, bloom: 0.95, clearance: 0.69 },
-  { polar: 48, az: 200, scale: 0.95, bloom: 1.0, clearance: 0.76 },
-  { polar: 56, az: 290, scale: 0.98, bloom: 0.9, clearance: 0.70 },
-  { polar: 84, az: 65, scale: 0.88, bloom: 0.55, clearance: 0.63 },
-  { polar: 86, az: 245, scale: 0.84, bloom: 0.3, clearance: 0.60 },
+  { polar: 0, az: 0, scale: 1.0, bloom: 1.0, baseY: 1.12, clearance: 0.88 },
+  { polar: 50, az: 20, scale: 0.97, bloom: 1.0, baseY: 0.88, clearance: 0.74 },
+  { polar: 54, az: 110, scale: 1.0, bloom: 0.95, baseY: 0.80, clearance: 0.69 },
+  { polar: 48, az: 200, scale: 0.95, bloom: 1.0, baseY: 0.84, clearance: 0.76 },
+  { polar: 56, az: 290, scale: 0.98, bloom: 0.9, baseY: 0.82, clearance: 0.70 },
+  { polar: 84, az: 65, scale: 0.88, bloom: 0.55, baseY: 0.72, clearance: 0.63 },
+  { polar: 86, az: 245, scale: 0.84, bloom: 0.3, baseY: 0.66, clearance: 0.60 },
   // Compact lower-bloom filler heads keep the center reading as tulip buds.
-  { polar: 68, az: 330, scale: 0.62, bloom: 0.34, clearance: 0.65 },
-  { polar: 72, az: 145, scale: 0.58, bloom: 0.30, clearance: 0.62 },
-  { polar: 70, az: 225, scale: 0.60, bloom: 0.38, clearance: 0.64 },
+  { polar: 68, az: 330, scale: 0.62, bloom: 0.34, baseY: 0.75, clearance: 0.65 },
+  { polar: 72, az: 145, scale: 0.58, bloom: 0.30, baseY: 0.68, clearance: 0.62 },
+  { polar: 70, az: 225, scale: 0.60, bloom: 0.38, baseY: 0.72, clearance: 0.64 },
 ];
 
 const C = {
@@ -171,8 +171,8 @@ function buildLeaves(spacing, seed, axes) {
     let side = vnorm(vcross(axis, [0, 1, 0]));
     side = vnorm(vadd(side, vmul(vcross(axis, side), (rng() - 0.5))));
     const back = vcross(side, axis);
-    const len = 1.1 + 0.55 * rng(), width = 0.18 + 0.09 * rng(), jit = (rng() - 0.5) * 0.2;
-    const base = [axis[0] * (0.28 + 0.10 * rng()), 0.40 + 0.22 * rng(), axis[2] * (0.28 + 0.10 * rng())];
+    const len = 0.95 + 0.72 * rng(), width = 0.18 + 0.09 * rng(), jit = (rng() - 0.5) * 0.2;
+    const base = [axis[0] * (0.22 + 0.16 * rng()), 0.46 + 0.42 * rng(), axis[2] * (0.22 + 0.16 * rng())];
     const fn = (s, v) => {
       const w = width * Math.pow(Math.max(Math.sin(Math.PI * Math.pow(s, 0.8)), 0), 0.8);
       return vadd(vadd(vadd(base, vmul(axis, 0.16 + len * s)), vmul(side, w * v)), vmul(back, -0.35 * s * s + 0.06 * Math.abs(v)));
@@ -355,7 +355,7 @@ export function buildBouquet({ tier = 'medium', seed = 3 } = {}) {
     });
     const origin = vadd(DOME, vmul(axes[i], R));
     // Keep every flower head above the paper rim; only the stem enters the wrap.
-    origin[1] = Math.max(origin[1], 0.48);
+    origin[1] = l.baseY ?? Math.max(origin[1], 0.48);
     flower.setBloom(l.bloom);
     const matrix = frameMatrix(axes[i], rng() * TAU, l.scale * 0.86, origin);
     liftFlowerAboveWrap(flower, matrix, l.clearance);

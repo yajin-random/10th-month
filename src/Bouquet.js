@@ -28,8 +28,9 @@ export const TIERS = {
 };
 
 const DOME = [0, -0.45, 0];
-const R = 1.72;                                // dome radius for flower bases
+const R = 1.58;                                // tighter dome radius keeps the crown compact
 const NECK = [0, -4.2, 0];
+const WRAP_CLEARANCE = 0.72;                   // flower particles stay above the paper rim
 
 // polar/azimuth in degrees; bloom = final bloom stage
 const LAYOUT = [
@@ -72,6 +73,15 @@ function frameMatrix(axis, spin, scale, pos) {
     z[0] * scale, z[1] * scale, z[2] * scale, 0,
     pos[0], pos[1], pos[2], 1,
   ]);
+}
+
+function liftFlowerAboveWrap(flower, matrix) {
+  let minY = Infinity;
+  for (let i = 1; i < flower.pos.length; i += 3) {
+    const x = flower.pos[i - 1], y = flower.pos[i], z = flower.pos[i + 1];
+    minY = Math.min(minY, matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13]);
+  }
+  if (minY < WRAP_CLEARANCE) matrix[13] += WRAP_CLEARANCE - minY;
 }
 
 class StaticSet {
@@ -232,10 +242,10 @@ function buildTulipAccents(spacing, seed) {
   const rng = makeRng(seed), S = new StaticSet(), stems = [];
   for (let i = 0; i < ACCENTS.length; i++) {
     const a = ACCENTS[i], axis = dir((a.polar * Math.PI) / 180, (a.az * Math.PI) / 180);
-    const center = vadd(DOME, vmul(axis, 1.48));
-    center[1] = Math.max(center[1], 0.62);
+    const center = vadd(DOME, vmul(axis, 1.40));
+    center[1] = Math.max(center[1], WRAP_CLEARANCE + 0.08);
     const ref = Math.abs(axis[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0];
-    const side = vnorm(vcross(ref, axis)), other = vcross(axis, side), scale = a.scale;
+    const side = vnorm(vcross(ref, axis)), other = vcross(axis, side), scale = a.scale * 0.86;
     for (let petal = 0; petal < 6; petal++) {
       const angle = (TAU * petal) / 6 + (rng() - 0.5) * 0.08;
       const radial = vnorm(vadd(vmul(side, Math.cos(angle)), vmul(other, Math.sin(angle))));
@@ -346,19 +356,19 @@ export function buildBouquet({ tier = 'medium', seed = 3 } = {}) {
     const origin = vadd(DOME, vmul(axes[i], R));
     // Keep every flower head above the paper rim; only the stem enters the wrap.
     origin[1] = Math.max(origin[1], 0.62);
+    flower.setBloom(l.bloom);
+    const matrix = frameMatrix(axes[i], rng() * TAU, l.scale * 0.86, origin);
+    liftFlowerAboveWrap(flower, matrix);
+    flower.setBloom(0);
     return {
       flower, scale: l.scale, maxBloom: l.bloom,
-      matrix: frameMatrix(axes[i], rng() * TAU, l.scale, origin),
+      matrix,
       objDelay: 0.30 + 0.05 * i, bloomStart: 3.4 + 0.28 * i, bloomDur: 2.6,
     };
   });
 
   const accent = buildTulipAccents(Math.max(0.018, 0.028 * (7600 / cfg.lily)), seed + 7);
-  const stemSpecs = axes.map((axis) => {
-    const origin = vadd(DOME, vmul(axis, R));
-    origin[1] = Math.max(origin[1], 0.62);
-    return { axis, origin };
-  }).concat(accent.stems);
+  const stemSpecs = lilies.map((item, i) => ({ axis: axes[i], origin: [item.matrix[12], item.matrix[13], item.matrix[14]] })).concat(accent.stems);
 
   const N = cfg.stat;
   const parts = [

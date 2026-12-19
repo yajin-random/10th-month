@@ -22,9 +22,9 @@ export const ROLE = { ...LILY_ROLE, LEAF: 8, PAPER: 9, RIBBON: 10, SHELL: 11 };
 export const PIVOT = [0, -1.4, 0];             // bouquet rotates around this point
 export const EXTENT = { halfW: 3.5, top: 2.5, bottom: -5.3 };
 export const TIERS = {
-  low: { lily: 3200, stat: 9000, pixelRatio: 1 },
-  medium: { lily: 6500, stat: 16000, pixelRatio: 1.5 },
-  high: { lily: 10000, stat: 26000, pixelRatio: 2 },
+  low: { lily: 3600, stat: 12000, pixelRatio: 1 },
+  medium: { lily: 7200, stat: 24000, pixelRatio: 1.5 },
+  high: { lily: 11000, stat: 38000, pixelRatio: 2 },
 };
 
 const DOME = [0, -0.45, 0];
@@ -40,6 +40,10 @@ const LAYOUT = [
   { polar: 56, az: 290, scale: 0.98, bloom: 0.9 },
   { polar: 84, az: 65, scale: 0.88, bloom: 0.55 },
   { polar: 86, az: 245, scale: 0.84, bloom: 0.3 },
+  // Compact lower-bloom filler heads keep the center reading as tulip buds.
+  { polar: 68, az: 330, scale: 0.62, bloom: 0.34 },
+  { polar: 72, az: 145, scale: 0.58, bloom: 0.30 },
+  { polar: 70, az: 225, scale: 0.60, bloom: 0.38 },
 ];
 
 const C = {
@@ -149,7 +153,7 @@ function buildPaper(spacing, seed) {
 
 // ------------------------------- leaves & shell ------------------------------
 function buildLeaves(spacing, seed, axes) {
-  const rng = makeRng(seed), S = new StaticSet(), N = 16;
+  const rng = makeRng(seed), S = new StaticSet(), N = 30;
   for (let k = 0; k < N; k++) {
     const az = (TAU * (k + (rng() - 0.5) * 0.6)) / N, polar = ((58 + 28 * rng()) * Math.PI) / 180;
     const axis = dir(polar, az);
@@ -276,10 +280,9 @@ export function buildBouquet({ tier = 'medium', seed = 3 } = {}) {
 
   const N = cfg.stat;
   const parts = [
-    fit(N * 0.45, 0.07, (sp) => buildPaper(sp, seed + 1)),
-    fit(N * 0.25, 0.04, (sp) => buildLeaves(sp, seed + 2, axes)),
-    fit(N * 0.12, 0.08, (sp) => buildShell(sp, seed + 3, axes)),
-    fit(N * 0.10, 0.04, (sp) => buildStems(sp, seed + 4, axes)),
+    fit(N * 0.52, 0.055, (sp) => buildPaper(sp, seed + 1)),
+    fit(N * 0.28, 0.032, (sp) => buildLeaves(sp, seed + 2, axes)),
+    fit(N * 0.12, 0.035, (sp) => buildStems(sp, seed + 4, axes)),
     fit(N * 0.08, 0.03, (sp) => buildRibbon(sp, seed + 5)),
   ];
   const total = parts.reduce((a, p) => a + p.count, 0);

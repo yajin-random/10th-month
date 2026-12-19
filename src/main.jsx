@@ -20,7 +20,7 @@ function addPoint(a, i, p, c, size, delay=0, seed=0) {
 
 function makeBouquet(count) {
   const a={pos:new Float32Array(count*3),col:new Float32Array(count*3),size:new Float32Array(count),delay:new Float32Array(count),seed:new Float32Array(count)};
-  const flowers=[[-1.35,.2,.15,.15],[-.7,.92,.25,-.2],[0,.35,.5,0],[.72,.98,.12,.18],[1.35,.18,.1,-.15],[.25,1.58,-.05,.1]];
+  const flowers=[[-1.35,-.05,.35,.12],[-.72,.78,.12,-.18],[0,.08,.55,0],[.76,.78,.18,.16],[1.38,-.08,.28,-.14],[.05,1.58,-.02,.08]];
   let i=0, seed=11;
   const add=(p,c,s,d)=>{if(i<count)addPoint(a,i++,p,c,s,d,rand(seed++));};
   // stems, leaves and wrapping occupy a durable prefix, so low quality remains recognizable.
@@ -32,11 +32,12 @@ function makeBouquet(count) {
     const per=Math.floor((count-2500)/flowers.length/6);
     for(let pet=0;pet<6;pet++) for(let n=0;n<per && i<count;n++){
       const u=rand(i+31), v=rand(i+91), theta=pet*Math.PI/3+rot;
-      const r=.16+u*.92, w=(v-.5)*(1.05-.82*u); const tip=r;
-      const bend=.42*Math.pow(r,1.55), lift=.18+Math.sin(r*Math.PI)*.24;
-      // Build one petal along +Y, then rotate it once around the flower axis.
-      // This keeps all six petals in a coherent 3D bloom instead of double-rotating them.
-      const local=[w*(.9+.2*u), .18 + r*1.48 + lift*.35 - bend*.22, .16 + w*w*.18 + bend*.18];
+      const s=u, w=(v-.5)*(1.02-.76*s), shape=Math.pow(Math.max(Math.sin(Math.PI*(.07+.93*s)),0),.8);
+      const cup=.17*v*v*shape - .055*Math.exp(-Math.pow(v/.16,2))*shape;
+      const ruffle=.045*Math.sin(17*s+pet*1.7+seed*.01)*Math.pow(Math.abs(v),2.5)*shape;
+      const bend=.24*Math.pow(s,1.6), lift=cup+ruffle;
+      // Curved lily blade: a narrow base, widening shoulder, cupped center and curled tip.
+      const local=[w*(.86+.14*s), .08 + .98*s + lift*.25 - bend*.18, .12 + .38*s*s + w*w*.20 + bend*.16];
       const x=local[0], y=local[1], z=local[2];
       const co=Math.cos(theta), si=Math.sin(theta); const px=ox+x*co-y*si, py=oy+x*si+y*co, pz=oz+z;
       const speck=rand(i+700)>.92, c=speck?[.72,.08,.22]:colors[(i+pet)%4];
@@ -70,9 +71,9 @@ function App(){
     const amb=makeAmbient(QUALITY.high.ambient), ag=new THREE.BufferGeometry(); ag.setAttribute('position',new THREE.BufferAttribute(amb.p,3)); ag.setAttribute('aSize',new THREE.BufferAttribute(amb.s,1)); ag.setDrawRange(0,preset.ambient); const am=new THREE.ShaderMaterial({uniforms,vertexShader:ambientVertex,fragmentShader:ambientFragment,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}); scene.add(new THREE.Points(ag,am));
     const glow=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 vUv; void main(){float d=distance(vUv,vec2(.5)); float a=(1.-smoothstep(.08,.72,d))*.11; gl_FragColor=vec4(.22,.008,.035,a);}' })); glow.position.z=-2; scene.add(glow);
     let phase='intro', start=performance.now(), form=0, targetRot=[0,0], rot=[0,0], zoom=10.5, targetZoom=10.5, down=false,last=[0,0], lastTime=performance.now(), frames=0, fpsT=performance.now(), lastClick=0;
-    const resize=()=>{camera.aspect=innerWidth/innerHeight; camera.fov=innerWidth<600?38:32; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio,preset.pixelRatio)); renderer.setSize(innerWidth,innerHeight,false);}; resize(); addEventListener('resize',resize);
+    const resize=()=>{camera.aspect=innerWidth/innerHeight; camera.fov=innerWidth<600?40:36; camera.position.z=innerWidth<700?11.8:11.2; targetZoom=camera.position.z; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio,preset.pixelRatio)); renderer.setSize(innerWidth,innerHeight,false);}; resize(); addEventListener('resize',resize);
     const point=(x,y)=>{const r=renderer.domElement.getBoundingClientRect();return [(x-r.left)/r.width*2-1,-((y-r.top)/r.height*2-1)];};
-    const downFn=e=>{down=true;last=[e.clientX,e.clientY];}; const move=e=>{if(!down)return;const dx=e.clientX-last[0],dy=e.clientY-last[1];last=[e.clientX,e.clientY];targetRot[1]+=dx*.004;targetRot[0]=THREE.MathUtils.clamp(targetRot[0]+dy*.002,-.45,.45);}; const up=()=>down=false;
+    const downFn=e=>{down=true;last=[e.clientX,e.clientY];}; const move=e=>{if(!down)return;const dx=e.clientX-last[0],dy=e.clientY-last[1];last=[e.clientX,e.clientY];targetRot[1]=THREE.MathUtils.clamp(targetRot[1]+dx*.0025,-.72,.72);targetRot[0]=THREE.MathUtils.clamp(targetRot[0]+dy*.0015,-.32,.32);}; const up=()=>down=false;
     const click=()=>{const now=performance.now(); if(phase==='intro'){phase='forming';start=now;overlay.current.classList.add('hidden');}else if(phase==='message'){phase='return';start=now;document.querySelector('.message').classList.remove('visible');}else if(phase==='bouquet' && now-lastClick<420){phase='message';start=now;document.querySelector('.message').classList.add('visible');} lastClick=now;};
     const wheel=e=>{targetZoom=THREE.MathUtils.clamp(targetZoom+e.deltaY*.006,7.2,13);}; renderer.domElement.addEventListener('pointerdown',downFn); renderer.domElement.addEventListener('pointermove',move); addEventListener('pointerup',up); renderer.domElement.addEventListener('wheel',wheel,{passive:true}); renderer.domElement.addEventListener('click',click); overlay.current.addEventListener('click',click);
     const animate=now=>{const dt=Math.min(.05,(now-lastTime)/1000);lastTime=now;frames++; if(now-fpsT>1500){const fps=frames*1000/(now-fpsT); if(fps<29&&tier!=='low'){tier='low';preset=QUALITY.low;uniforms.uSize.value=preset.size;geo.setDrawRange(0,preset.flower);ag.setDrawRange(0,preset.ambient);renderer.setPixelRatio(1);} else if(fps>54&&tier==='medium'&&devicePixelRatio<1.5){tier='high';preset=QUALITY.high;uniforms.uSize.value=preset.size;geo.setDrawRange(0,preset.flower);ag.setDrawRange(0,preset.ambient);renderer.setPixelRatio(1.5);} frames=0;fpsT=now;}

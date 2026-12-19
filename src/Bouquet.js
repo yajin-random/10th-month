@@ -30,21 +30,21 @@ export const TIERS = {
 const DOME = [0, -0.45, 0];
 const R = 1.58;                                // tighter dome radius keeps the crown compact
 const NECK = [0, -4.2, 0];
-const WRAP_CLEARANCE = 0.72;                   // flower particles stay above the paper rim
+const WRAP_CLEARANCE = 0.60;                   // small but visible clearance above the paper rim
 
 // polar/azimuth in degrees; bloom = final bloom stage
 const LAYOUT = [
-  { polar: 0, az: 0, scale: 1.0, bloom: 1.0 },
-  { polar: 50, az: 20, scale: 0.97, bloom: 1.0 },
-  { polar: 54, az: 110, scale: 1.0, bloom: 0.95 },
-  { polar: 48, az: 200, scale: 0.95, bloom: 1.0 },
-  { polar: 56, az: 290, scale: 0.98, bloom: 0.9 },
-  { polar: 84, az: 65, scale: 0.88, bloom: 0.55 },
-  { polar: 86, az: 245, scale: 0.84, bloom: 0.3 },
+  { polar: 0, az: 0, scale: 1.0, bloom: 1.0, clearance: 0.88 },
+  { polar: 50, az: 20, scale: 0.97, bloom: 1.0, clearance: 0.74 },
+  { polar: 54, az: 110, scale: 1.0, bloom: 0.95, clearance: 0.69 },
+  { polar: 48, az: 200, scale: 0.95, bloom: 1.0, clearance: 0.76 },
+  { polar: 56, az: 290, scale: 0.98, bloom: 0.9, clearance: 0.70 },
+  { polar: 84, az: 65, scale: 0.88, bloom: 0.55, clearance: 0.63 },
+  { polar: 86, az: 245, scale: 0.84, bloom: 0.3, clearance: 0.60 },
   // Compact lower-bloom filler heads keep the center reading as tulip buds.
-  { polar: 68, az: 330, scale: 0.62, bloom: 0.34 },
-  { polar: 72, az: 145, scale: 0.58, bloom: 0.30 },
-  { polar: 70, az: 225, scale: 0.60, bloom: 0.38 },
+  { polar: 68, az: 330, scale: 0.62, bloom: 0.34, clearance: 0.65 },
+  { polar: 72, az: 145, scale: 0.58, bloom: 0.30, clearance: 0.62 },
+  { polar: 70, az: 225, scale: 0.60, bloom: 0.38, clearance: 0.64 },
 ];
 
 const C = {
@@ -75,13 +75,13 @@ function frameMatrix(axis, spin, scale, pos) {
   ]);
 }
 
-function liftFlowerAboveWrap(flower, matrix) {
+function liftFlowerAboveWrap(flower, matrix, clearance = WRAP_CLEARANCE) {
   let minY = Infinity;
   for (let i = 1; i < flower.pos.length; i += 3) {
     const x = flower.pos[i - 1], y = flower.pos[i], z = flower.pos[i + 1];
     minY = Math.min(minY, matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13]);
   }
-  if (minY < WRAP_CLEARANCE) matrix[13] += WRAP_CLEARANCE - minY;
+  if (minY < clearance) matrix[13] += clearance - minY;
 }
 
 class StaticSet {
@@ -172,7 +172,7 @@ function buildLeaves(spacing, seed, axes) {
     side = vnorm(vadd(side, vmul(vcross(axis, side), (rng() - 0.5))));
     const back = vcross(side, axis);
     const len = 1.1 + 0.55 * rng(), width = 0.18 + 0.09 * rng(), jit = (rng() - 0.5) * 0.2;
-    const base = [axis[0] * (0.28 + 0.10 * rng()), 0.28 + 0.12 * rng(), axis[2] * (0.28 + 0.10 * rng())];
+    const base = [axis[0] * (0.28 + 0.10 * rng()), 0.40 + 0.22 * rng(), axis[2] * (0.28 + 0.10 * rng())];
     const fn = (s, v) => {
       const w = width * Math.pow(Math.max(Math.sin(Math.PI * Math.pow(s, 0.8)), 0), 0.8);
       return vadd(vadd(vadd(base, vmul(axis, 0.16 + len * s)), vmul(side, w * v)), vmul(back, -0.35 * s * s + 0.06 * Math.abs(v)));
@@ -243,7 +243,7 @@ function buildTulipAccents(spacing, seed) {
   for (let i = 0; i < ACCENTS.length; i++) {
     const a = ACCENTS[i], axis = dir((a.polar * Math.PI) / 180, (a.az * Math.PI) / 180);
     const center = vadd(DOME, vmul(axis, 1.40));
-    center[1] = Math.max(center[1], WRAP_CLEARANCE + 0.08);
+    center[1] = Math.max(center[1], WRAP_CLEARANCE + 0.02);
     const ref = Math.abs(axis[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0];
     const side = vnorm(vcross(ref, axis)), other = vcross(axis, side), scale = a.scale * 0.86;
     for (let petal = 0; petal < 6; petal++) {
@@ -355,10 +355,10 @@ export function buildBouquet({ tier = 'medium', seed = 3 } = {}) {
     });
     const origin = vadd(DOME, vmul(axes[i], R));
     // Keep every flower head above the paper rim; only the stem enters the wrap.
-    origin[1] = Math.max(origin[1], 0.62);
+    origin[1] = Math.max(origin[1], 0.48);
     flower.setBloom(l.bloom);
     const matrix = frameMatrix(axes[i], rng() * TAU, l.scale * 0.86, origin);
-    liftFlowerAboveWrap(flower, matrix);
+    liftFlowerAboveWrap(flower, matrix, l.clearance);
     flower.setBloom(0);
     return {
       flower, scale: l.scale, maxBloom: l.bloom,

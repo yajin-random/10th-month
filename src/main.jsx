@@ -34,12 +34,13 @@ function makeBouquet(count) {
       const u=rand(i+31), v=rand(i+91), theta=pet*Math.PI/3+rot;
       const r=.16+u*.92, w=(v-.5)*(1.05-.82*u); const tip=r;
       const bend=.42*Math.pow(r,1.55), lift=.18+Math.sin(r*Math.PI)*.24;
-      // Petal blades live mostly in the camera-facing flower plane; z is only the cup/depth.
-      const local=[(r*Math.cos(theta)-w*Math.sin(theta))*(.95+.2*u), (r*Math.sin(theta)+w*Math.cos(theta))*.9 + lift*.25, .15 + w*w*.16 + bend*.08];
-      let x=local[0], y=local[1], z=local[2];
-      const co=Math.cos(theta), si=Math.sin(theta); const px=ox+x*co-z*si, pz=oz+x*si+z*co;
+      // Build one petal along +Y, then rotate it once around the flower axis.
+      // This keeps all six petals in a coherent 3D bloom instead of double-rotating them.
+      const local=[w*(.9+.2*u), .18 + r*1.48 + lift*.35 - bend*.22, .16 + w*w*.18 + bend*.18];
+      const x=local[0], y=local[1], z=local[2];
+      const co=Math.cos(theta), si=Math.sin(theta); const px=ox+x*co-y*si, py=oy+x*si+y*co, pz=oz+z;
       const speck=rand(i+700)>.92, c=speck?[.72,.08,.22]:colors[(i+pet)%4];
-      add([px,oy+y+Math.sin(r*2.4)*.05-bend,pz],c,1.8+rand(i+12)*2.5,.22+k*.08+u*.16);
+      add([px,py,pz],c,1.5+rand(i+12)*2.2,.22+k*.08+u*.16);
     }
     // golden stamens and green calyx.
     for(let n=0;n<380 && i<count;n++){const t=rand(i+800), ang=t*6.28, r=.08+.35*rand(i+820), y=oy-.04+rand(i+830)*.25; add([ox+Math.cos(ang)*r,y,oz+Math.sin(ang)*r+.12],[.95,.58,.19],2.2,.35+k*.06);}
@@ -51,7 +52,7 @@ function makeBouquet(count) {
 function makeAmbient(count){const p=new Float32Array(count*3), s=new Float32Array(count); for(let i=0;i<count;i++){const t=rand(i+6000), a=rand(i+6100)*Math.PI*2, r=2.4+rand(i+6200)*4; p[i*3]=Math.cos(a)*r; p[i*3+1]=-2+rand(i+6300)*5; p[i*3+2]=Math.sin(a)*r; s[i]=.5+rand(i+6400)*2;} return {p,s};}
 
 const flowerVertex=`uniform float uTime,uForm,uScatter,uDim,uMotion,uSize; attribute vec3 aColor; attribute float aSize,aDelay,aSeed; varying vec3 vColor; varying float vSeed; void main(){ vec3 p=position; float f=smoothstep(aDelay,aDelay+.22,uForm); vec3 start=vec3(position.x*.15, -3.2+fract(aSeed*19.)*.5, position.z*.15); p=mix(start,p,f); float sway=sin(uTime*.55+aSeed*24.)*.018*uMotion; p.x+=sway; p+=normalize(p)*uScatter*(.25+fract(aSeed*7.)*.65); vColor=aColor; vSeed=aSeed; vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(aSize*uSize*(105./-mv.z),1.0,7.); }`;
-const flowerFragment=`varying vec3 vColor; varying float vSeed; uniform float uTime,uDim; void main(){ vec2 q=gl_PointCoord-.5; float d=length(q); if(d>.5)discard; float glow=smoothstep(.5,.04,d); float tw=.9+.1*sin(uTime*2.5+vSeed*50.); gl_FragColor=vec4(vColor*(.8+glow*.3)*tw, glow*(.6-uDim*.3)); }`;
+const flowerFragment=`varying vec3 vColor; varying float vSeed; uniform float uTime,uDim; void main(){ vec2 q=gl_PointCoord-.5; float d=length(q); if(d>.5)discard; float glow=smoothstep(.5,.04,d); float tw=.94+.06*sin(uTime*2.5+vSeed*50.); gl_FragColor=vec4(vColor*(.52+glow*.22)*tw, glow*(.42-uDim*.2)); }`;
 const ambientVertex=`uniform float uTime; attribute float aSize; void main(){vec3 p=position; p.y+=sin(uTime*.12+position.x*2.)*.08; vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(aSize*(180./-mv.z),.6,4.);}`;
 const ambientFragment=`void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(1.,.28,.48,(1.-smoothstep(.05,.5,d))*.28);}`;
 
@@ -67,7 +68,7 @@ function App(){
     const uniforms={uTime:{value:0},uForm:{value:0},uScatter:{value:0},uDim:{value:0},uMotion:{value:reduced?0:.8},uSize:{value:preset.size}};
     const mat=new THREE.ShaderMaterial({uniforms,vertexShader:flowerVertex,fragmentShader:flowerFragment,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}); const points=new THREE.Points(geo,mat); root.add(points);
     const amb=makeAmbient(QUALITY.high.ambient), ag=new THREE.BufferGeometry(); ag.setAttribute('position',new THREE.BufferAttribute(amb.p,3)); ag.setAttribute('aSize',new THREE.BufferAttribute(amb.s,1)); ag.setDrawRange(0,preset.ambient); const am=new THREE.ShaderMaterial({uniforms,vertexShader:ambientVertex,fragmentShader:ambientFragment,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}); scene.add(new THREE.Points(ag,am));
-    const glow=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({color:0x240812,transparent:true,opacity:.32,blending:THREE.AdditiveBlending,depthWrite:false})); glow.position.z=-2; scene.add(glow);
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 vUv; void main(){float d=distance(vUv,vec2(.5)); float a=(1.-smoothstep(.08,.72,d))*.11; gl_FragColor=vec4(.22,.008,.035,a);}' })); glow.position.z=-2; scene.add(glow);
     let phase='intro', start=performance.now(), form=0, targetRot=[0,0], rot=[0,0], zoom=10.5, targetZoom=10.5, down=false,last=[0,0], lastTime=performance.now(), frames=0, fpsT=performance.now(), lastClick=0;
     const resize=()=>{camera.aspect=innerWidth/innerHeight; camera.fov=innerWidth<600?38:32; camera.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio,preset.pixelRatio)); renderer.setSize(innerWidth,innerHeight,false);}; resize(); addEventListener('resize',resize);
     const point=(x,y)=>{const r=renderer.domElement.getBoundingClientRect();return [(x-r.left)/r.width*2-1,-((y-r.top)/r.height*2-1)];};

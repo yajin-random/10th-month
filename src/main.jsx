@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { createBouquetScene } from './bouquetScene.js';
 import './style.css';
 
-const MESSAGE = 'Ten months of us. And countless more to come.';
-const PERSONAL_MESSAGE = 'My babyy, I love you so much. Thank you for being my everything. Happy 10th month anniversary!\n\n Though I can\'t give you a bouquet of flowers in person for now, I hope this virtual one will make you smile. I love you so much, my love.';
+const MESSAGE = 'Ten months of us. And countless more to come. Till the end of time.';
+const PERSONAL_MESSAGE = 'My Dearest Mandyy, Thank you for being my everything. Happy 10th month anniversary!\n\n Though I can\'t give you a bouquet of flowers in person for now, I hope this virtual one will make you smile. I love you so much, my love.';
 
 function App() {
   const host = useRef(null);

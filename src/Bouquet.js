@@ -22,9 +22,9 @@ export const ROLE = { ...LILY_ROLE, LEAF: 8, PAPER: 9, RIBBON: 10, SHELL: 11 };
 export const PIVOT = [0, -1.4, 0];             // bouquet rotates around this point
 export const EXTENT = { halfW: 3.5, top: 2.5, bottom: -5.3 };
 export const TIERS = {
-  low: { lily: 3600, stat: 12000, pixelRatio: 1 },
-  medium: { lily: 7200, stat: 24000, pixelRatio: 1.5 },
-  high: { lily: 11000, stat: 38000, pixelRatio: 2 },
+  low: { lily: 3800, stat: 14000, pixelRatio: 1 },
+  medium: { lily: 7600, stat: 30000, pixelRatio: 1.5 },
+  high: { lily: 11500, stat: 46000, pixelRatio: 2 },
 };
 
 const DOME = [0, -0.45, 0];
@@ -153,7 +153,7 @@ function buildPaper(spacing, seed) {
 
 // ------------------------------- leaves & shell ------------------------------
 function buildLeaves(spacing, seed, axes) {
-  const rng = makeRng(seed), S = new StaticSet(), N = 30;
+  const rng = makeRng(seed), S = new StaticSet(), N = 48;
   for (let k = 0; k < N; k++) {
     const az = (TAU * (k + (rng() - 0.5) * 0.6)) / N, polar = ((58 + 28 * rng()) * Math.PI) / 180;
     const axis = dir(polar, az);
@@ -161,7 +161,7 @@ function buildLeaves(spacing, seed, axes) {
     let side = vnorm(vcross(axis, [0, 1, 0]));
     side = vnorm(vadd(side, vmul(vcross(axis, side), (rng() - 0.5))));
     const back = vcross(side, axis);
-    const len = 1.1 + 0.45 * rng(), width = 0.15 + 0.07 * rng(), jit = (rng() - 0.5) * 0.2;
+    const len = 1.1 + 0.55 * rng(), width = 0.18 + 0.09 * rng(), jit = (rng() - 0.5) * 0.2;
     const fn = (s, v) => {
       const w = width * Math.pow(Math.max(Math.sin(Math.PI * Math.pow(s, 0.8)), 0), 0.8);
       return vadd(vadd(vadd(DOME, vmul(axis, 1.40 + len * s)), vmul(side, w * v)), vmul(back, -0.35 * s * s + 0.06 * Math.abs(v)));
@@ -195,20 +195,70 @@ function buildShell(spacing, seed, axes) {
   return S;
 }
 
+// ------------------------ accent flowers & stems -----------------------------
+const ACCENTS = [
+  { polar: 62, az: 342, scale: 0.68, color: [0.92, 0.25, 0.38], light: [1.0, 0.64, 0.56] },
+  { polar: 70, az: 28, scale: 0.58, color: [0.95, 0.46, 0.28], light: [1.0, 0.78, 0.48] },
+  { polar: 73, az: 92, scale: 0.62, color: [0.65, 0.27, 0.66], light: [0.92, 0.63, 0.84] },
+  { polar: 68, az: 166, scale: 0.60, color: [0.88, 0.31, 0.54], light: [1.0, 0.70, 0.66] },
+  { polar: 76, az: 250, scale: 0.56, color: [0.95, 0.55, 0.27], light: [1.0, 0.82, 0.54] },
+];
+
+function buildTulipAccents(spacing, seed) {
+  const rng = makeRng(seed), S = new StaticSet(), stems = [];
+  for (let i = 0; i < ACCENTS.length; i++) {
+    const a = ACCENTS[i], axis = dir((a.polar * Math.PI) / 180, (a.az * Math.PI) / 180);
+    const center = vadd(DOME, vmul(axis, 1.48));
+    const ref = Math.abs(axis[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0];
+    const side = vnorm(vcross(ref, axis)), other = vcross(axis, side), scale = a.scale;
+    for (let petal = 0; petal < 6; petal++) {
+      const angle = (TAU * petal) / 6 + (rng() - 0.5) * 0.08;
+      const radial = vnorm(vadd(vmul(side, Math.cos(angle)), vmul(other, Math.sin(angle))));
+      const tangent = vnorm(vcross(axis, radial));
+      const fn = (s, v) => {
+        const h = scale * (0.08 + 0.48 * s);
+        const spread = scale * (0.08 + 0.28 * Math.pow(s, 0.82));
+        const width = scale * (0.13 + 0.10 * s);
+        const curl = scale * (0.035 + 0.07 * s) * (1 - v * v);
+        return vadd(
+          vadd(vadd(vadd(center, vmul(axis, h)), vmul(radial, spread + curl)), vmul(tangent, width * v)),
+          vmul(axis, -scale * 0.08 * (1 - s) - scale * 0.025 * v * v),
+        );
+      };
+      sheet(S, rng, {
+        ns: Math.max(8, Math.ceil((scale * 0.62) / spacing)), nv: Math.max(5, Math.ceil((scale * 0.30) / spacing)), fn,
+        role: ROLE.PETAL, size: spacing * 1.55,
+        color: (s, v) => {
+          const edge = 0.18 * Math.abs(v) + 0.18 * smooth(0.65, 1, s);
+          return mixc(a.color, a.light, clamp(0.18 + 0.55 * s + edge, 0, 1));
+        },
+        delay: (s) => 0.34 + 0.22 * s,
+      });
+    }
+    const rim = vadd(center, vmul(axis, scale * 0.52));
+    for (let j = 0; j < Math.max(14, Math.floor(28 * scale)); j++) {
+      const angle = (j / 28) * TAU, rr = scale * (0.10 + 0.12 * rng());
+      const p = vadd(rim, vadd(vmul(side, Math.cos(angle) * rr), vmul(other, Math.sin(angle) * rr)));
+      S.add(ROLE.POLLEN, p, axis, [1.0, 0.76 + 0.14 * rng(), 0.28], spacing * 1.05, 0.52 + 0.14 * rng(), rng());
+    }
+    stems.push({ axis, origin: center });
+  }
+  return { set: S, stems };
+}
+
 // ------------------------------- stems ---------------------------------------
-function buildStems(spacing, seed, axes) {
+function buildStems(spacing, seed, stemSpecs) {
   const rng = makeRng(seed), S = new StaticSet();
-  axes.forEach((axis, i) => {
-    const origin = vadd(DOME, vmul(axis, R));
+  stemSpecs.forEach(({ axis, origin }, i) => {
     const full = bezier([
       origin,
       vsub(origin, vmul(axis, 0.9)),
       [NECK[0] + (rng() - 0.5) * 0.5, -2.4, NECK[2] + (rng() - 0.5) * 0.5],
       NECK,
     ], 48);
-    const path = full.filter((p) => p[1] > -1.9);          // the rest hides inside the paper
-    if (path.length < 2) return;
-    for (const { p, n, t } of tube(path, () => 0.028, spacing, rng)) {
+    for (const { p, n, t } of tube(full, () => 0.031, spacing, rng)) {
+      // Keep the lower stalks visible as they pass over the front of the wrap.
+      p[2] += 0.48 * (1 - smooth(-4.15, -1.55, p[1]));
       const j = 0.78 + 0.4 * rng();
       S.add(ROLE.STEM, p, n, [PALETTE.stem[0] * j, PALETTE.stem[1] * j, PALETTE.stem[2] * j], spacing * 1.25, 0.12 + 0.25 * t, rng());
     }
@@ -278,12 +328,16 @@ export function buildBouquet({ tier = 'medium', seed = 3 } = {}) {
     };
   });
 
+  const accent = buildTulipAccents(Math.max(0.018, 0.028 * (7600 / cfg.lily)), seed + 7);
+  const stemSpecs = axes.map((axis) => ({ axis, origin: vadd(DOME, vmul(axis, R)) })).concat(accent.stems);
+
   const N = cfg.stat;
   const parts = [
-    fit(N * 0.52, 0.055, (sp) => buildPaper(sp, seed + 1)),
-    fit(N * 0.28, 0.032, (sp) => buildLeaves(sp, seed + 2, axes)),
-    fit(N * 0.12, 0.035, (sp) => buildStems(sp, seed + 4, axes)),
-    fit(N * 0.08, 0.03, (sp) => buildRibbon(sp, seed + 5)),
+    fit(N * 0.49, 0.05, (sp) => buildPaper(sp, seed + 1)),
+    fit(N * 0.29, 0.028, (sp) => buildLeaves(sp, seed + 2, axes)),
+    fit(N * 0.13, 0.032, (sp) => buildStems(sp, seed + 4, stemSpecs)),
+    fit(N * 0.06, 0.03, (sp) => buildRibbon(sp, seed + 5)),
+    accent.set,
   ];
   const total = parts.reduce((a, p) => a + p.count, 0);
   const stat = {
